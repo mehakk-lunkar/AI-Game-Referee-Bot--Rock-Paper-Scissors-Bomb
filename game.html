@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rock-Paper-Scissors-Bomb</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            background: rgba(255,255,255,0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        h1 { text-align: center; margin-bottom: 30px; }
+        .game-info {
+            text-align: center;
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 30px 0;
+        }
+        button {
+            padding: 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        button:hover:not(:disabled) {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .result {
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            min-height: 200px;
+            overflow-y: auto;
+        }
+        .new-game {
+            display: block;
+            margin: 20px auto;
+            padding: 15px 30px;
+            background: #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 Rock-Paper-Scissors-Bomb</h1>
+        
+        <div class="game-info">
+            <div id="round-info">Round 1/3</div>
+            <div id="score">You: 0 | Bot: 0</div>
+        </div>
+        
+        <div class="buttons">
+            <button onclick="makeMove('rock')">🪨 Rock</button>
+            <button onclick="makeMove('paper')">📄 Paper</button>
+            <button onclick="makeMove('scissors')">✂️ Scissors</button>
+            <button id="bomb-btn" onclick="makeMove('bomb')">💣 Bomb</button>
+        </div>
+        
+        <div class="result" id="result">
+            Welcome! Best of 3 rounds. Bomb beats everything but can only be used once per player.
+        </div>
+        
+        <button class="new-game" onclick="newGame()">New Game</button>
+    </div>
+
+    <script>
+        let gameState = {
+            round: 1,
+            maxRounds: 3,
+            userScore: 0,
+            botScore: 0,
+            userBombUsed: false,
+            botBombUsed: false,
+            gameOver: false
+        };
+
+        const moveAliases = {
+            'rock': 'rock', 'paper': 'paper', 'scissors': 'scissors', 'bomb': 'bomb'
+        };
+
+        function validateMove(move, player) {
+            if (!moveAliases[move]) {
+                return { valid: false, move: '', reason: 'Invalid move' };
+            }
+            
+            if (move === 'bomb') {
+                if (player === 'user' && gameState.userBombUsed) {
+                    return { valid: false, move: move, reason: 'You already used your bomb!' };
+                }
+                if (player === 'bot' && gameState.botBombUsed) {
+                    return { valid: false, move: move, reason: 'Bot already used bomb' };
+                }
+            }
+            
+            return { valid: true, move: move, reason: 'Valid move' };
+        }
+
+        function resolveRound(userMove, botMove) {
+            if (userMove === botMove) {
+                return { winner: 'draw', explanation: 'Both chose the same move' };
+            }
+            
+            if (userMove === 'bomb') {
+                return { winner: 'user', explanation: 'Bomb beats everything' };
+            }
+            if (botMove === 'bomb') {
+                return { winner: 'bot', explanation: 'Bomb beats everything' };
+            }
+            
+            const beats = {
+                'rock': 'scissors',
+                'scissors': 'paper',
+                'paper': 'rock'
+            };
+            
+            if (beats[userMove] === botMove) {
+                return { winner: 'user', explanation: `${userMove} beats ${botMove}` };
+            } else {
+                return { winner: 'bot', explanation: `${botMove} beats ${userMove}` };
+            }
+        }
+
+        function updateGameState(userMove, botMove, winner, userMoveValid) {
+            if (userMove === 'bomb') gameState.userBombUsed = true;
+            if (botMove === 'bomb') gameState.botBombUsed = true;
+            
+            if (userMoveValid) {
+                if (winner === 'user') gameState.userScore++;
+                else if (winner === 'bot') gameState.botScore++;
+            }
+            
+            gameState.round++;
+            if (gameState.round > gameState.maxRounds) {
+                gameState.gameOver = true;
+            }
+        }
+
+        function getBotMove() {
+            const options = ['rock', 'paper', 'scissors'];
+            if (!gameState.botBombUsed && Math.random() < 0.25) {
+                options.push('bomb');
+            }
+            return options[Math.floor(Math.random() * options.length)];
+        }
+
+        function makeMove(userMove) {
+            if (gameState.gameOver) {
+                alert('Game over! Start a new game.');
+                return;
+            }
+            
+            const botMove = getBotMove();
+            const validation = validateMove(userMove, 'user');
+            const resultDiv = document.getElementById('result');
+            
+            if (!validation.valid) {
+                resultDiv.innerHTML += `<br><strong>Round ${gameState.round}:</strong> ${validation.reason}<br>Bot played: ${botMove}<br>`;
+                updateGameState(userMove, botMove, 'bot', false);
+            } else {
+                const result = resolveRound(validation.move, botMove);
+                updateGameState(validation.move, botMove, result.winner, true);
+                
+                resultDiv.innerHTML += `<br><strong>Round ${gameState.round - 1}:</strong><br>`;
+                resultDiv.innerHTML += `You: ${validation.move} | Bot: ${botMove}<br>`;
+                resultDiv.innerHTML += `Result: ${result.winner.toUpperCase()} - ${result.explanation}<br>`;
+            }
+            
+            updateUI();
+            resultDiv.scrollTop = resultDiv.scrollHeight;
+            
+            if (gameState.gameOver) {
+                let winner = 'DRAW!';
+                if (gameState.userScore > gameState.botScore) winner = 'YOU WIN! 🎉';
+                else if (gameState.botScore > gameState.userScore) winner = 'BOT WINS! 🤖';
+                
+                setTimeout(() => {
+                    alert(`Game Over!\nFinal Score: ${gameState.userScore}-${gameState.botScore}\n${winner}`);
+                }, 500);
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('round-info').textContent = 
+                gameState.gameOver ? 'Game Over' : `Round ${gameState.round}/3`;
+            document.getElementById('score').textContent = 
+                `You: ${gameState.userScore} | Bot: ${gameState.botScore}`;
+            
+            const bombBtn = document.getElementById('bomb-btn');
+            if (gameState.userBombUsed) {
+                bombBtn.disabled = true;
+                bombBtn.textContent = '💣 Bomb (Used)';
+            } else {
+                bombBtn.disabled = false;
+                bombBtn.textContent = '💣 Bomb';
+            }
+        }
+
+        function newGame() {
+            gameState = {
+                round: 1,
+                maxRounds: 3,
+                userScore: 0,
+                botScore: 0,
+                userBombUsed: false,
+                botBombUsed: false,
+                gameOver: false
+            };
+            
+            document.getElementById('result').innerHTML = 
+                'New game started! Best of 3 rounds. Bomb beats everything but can only be used once per player.';
+            updateUI();
+        }
+    </script>
+</body>
+</html>
